@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProctorGuard AI — Secure Exam & Interview Proctoring System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    // Web3Forms Access Key (from https://web3forms.com)
+    const WEB3FORMS_ACCESS_KEY = "e4af9801-7254-4d63-ba6c-04a387f4cd93";
+
+    // Optional: EmailJS Keys
+    const EMAILJS_PUBLIC_KEY = "YOUR_EMAILJS_PUBLIC_KEY";
+    const EMAILJS_SERVICE_ID = "YOUR_EMAILJS_SERVICE_ID";
+    const EMAILJS_TEMPLATE_ID = "YOUR_EMAILJS_TEMPLATE_ID";
+
+    if (typeof emailjs !== "undefined" && !EMAILJS_PUBLIC_KEY.startsWith("YOUR_")) {
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col select-none">
+
+  <!-- TOP WARNING BANNER -->
+  <div id="overlayBanner" class="hidden fixed top-0 left-0 right-0 z-50 bg-red-600 text-white text-center py-5 px-4 shadow-2xl border-b-4 border-red-300">
+    <div class="text-2xl md:text-3xl font-extrabold tracking-wide uppercase" id="overlayTitle">EXAM WARNING</div>
+    <div class="text-sm md:text-lg font-medium mt-1" id="overlaySubtitle">Warning 1 of 5</div>
+  </div>
+
+  <!-- HEADER WITH DIRECT JOIN CODE BAR -->
+  <header id="mainHeader" class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-40 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-600/30">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight text-white">ProctorGuard AI</h1>
+          <p class="text-xs text-slate-400">Secure Exam & Interview Proctoring</p>
+        </div>
+      </div>
+
+      <!-- Quick Join Code Bar -->
+      <div class="flex items-center gap-2 bg-slate-800/90 p-1.5 rounded-xl border border-slate-700">
+        <i class="fa-solid fa-key text-indigo-400 pl-2"></i>
+        <input id="topJoinCode" type="text" placeholder="Session Code (e.g. EX-4821)"
+          class="bg-transparent text-sm text-white placeholder-slate-400 px-2 py-1 focus:outline-none w-44 md:w-52 uppercase" />
+        <button onclick="quickJoinFromTop()"
+          class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+          Join Session
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
+
+    <!-- VIEW 1: LANDING / MODE SELECTION -->
+    <section id="viewHome" class="space-y-8">
+      <div class="text-center max-w-2xl mx-auto space-y-3 pt-4">
+        <span class="inline-block px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
+          Camera Presence & Gaze Detection • Smart Voice Alert • Tab & Screen Lock
+        </span>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-white">
+          Do You Want to Conduct an Exam or an Interview?
+        </h2>
+        <p class="text-slate-400 text-sm md:text-base">
+          Choose Exam or Interview below. Organizers set their details, result email, and questions to generate a session code; candidates join with their name, email, and session code.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto pt-2">
+        <!-- EXAM CARD -->
+        <div onclick="selectMode('exam')"
+          class="group cursor-pointer bg-slate-900 border border-slate-800 hover:border-indigo-500 rounded-2xl p-7 transition-all hover:-translate-y-1 shadow-xl">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-2xl mb-5 group-hover:bg-indigo-600 group-hover:text-white transition">
+            <i class="fa-solid fa-file-signature"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-white mb-2">Exam Portal</h3>
+          <p class="text-slate-400 text-sm mb-5">
+            Create an exam with your name, institute name, result email, and exam paper, then share the session code with candidates.
+          </p>
+          <div class="flex items-center justify-between text-indigo-400 font-semibold text-sm">
+            <span>Select Exam</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+          </div>
+        </div>
+
+        <!-- INTERVIEW CARD -->
+        <div onclick="selectMode('interview')"
+          class="group cursor-pointer bg-slate-900 border border-slate-800 hover:border-emerald-500 rounded-2xl p-7 transition-all hover:-translate-y-1 shadow-xl">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center text-2xl mb-5 group-hover:bg-emerald-600 group-hover:text-white transition">
+            <i class="fa-solid fa-user-tie"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-white mb-2">Interview Portal</h3>
+          <p class="text-slate-400 text-sm mb-5">
+            Create an interview session with your name, company name, result email, and questions, then share the session code with candidates.
+          </p>
+          <div class="flex items-center justify-between text-emerald-400 font-semibold text-sm">
+            <span>Select Interview</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Session Codes on This Device -->
+      <div id="savedSessionsBox" class="hidden max-w-4xl mx-auto bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-sm font-semibold text-slate-300"><i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-400"></i>Created Session Codes (Saved in This Browser)</h4>
+          <button onclick="clearAllSessions()" class="text-xs text-rose-400 hover:underline">Clear All</button>
+        </div>
+        <div id="savedSessionsList" class="grid sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MODE HUB (HOST SETUP + CANDIDATE JOIN BAR) -->
+    <section id="viewModeHub" class="hidden space-y-6">
+      <button onclick="goHome()" class="text-sm text-slate-400 hover:text-white flex items-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i> Back to Mode Selection
+      </button>
+
+      <!-- CANDIDATE CODE JOIN BAR -->
+      <div class="bg-gradient-to-r from-indigo-900/60 via-slate-900 to-slate-900 border border-indigo-500/40 rounded-2xl p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div>
+          <span id="hubBadge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300">EXAM PORTAL</span>
+          <h3 class="text-xl font-bold text-white mt-2">Candidate Join: Enter Your Name, Email & Session Code</h3>
+          <p class="text-xs text-slate-400 mt-1">Your email will be recorded as the sender of the result report to the organizer, and your attempt is locked once submitted.</p>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-2 w-full lg:w-auto">
+          <input id="hubCandidateName" type="text" placeholder="Candidate Full Name *"
+            class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+          <input id="hubCandidateEmail" type="email" placeholder="Candidate Email Address *"
+            class="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+          <div class="flex gap-2">
+            <input id="hubJoinCode" type="text" placeholder="Code (EX-1234)"
+              class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white uppercase focus:border-indigo-500 focus:outline-none w-full" />
+            <button onclick="joinSessionFromHub()"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition whitespace-nowrap">
+              Start
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HOST / ORGANIZER 3-STEP WIZARD -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
+          <div>
+            <h3 id="wizardTitle" class="text-2xl font-bold text-white">Create a New Exam</h3>
+            <p id="wizardSubtitle" class="text-sm text-slate-400">Step 1: Enter your details, organization, and where to send the result</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-semibold">
+            <span id="stepPill1" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white">1. Details</span>
+            <i class="fa-solid fa-chevron-right text-slate-600"></i>
+            <span id="stepPill2" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400">2. Paper / Questions</span>
+            <i class="fa-solid fa-chevron-right text-slate-600"></i>
+            <span id="stepPill3" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400">3. Session Code</span>
+          </div>
+        </div>
+
+        <!-- STEP 1: HOST DETAILS FORM -->
+        <div id="hostStep1" class="space-y-5">
+          <div class="grid md:grid-cols-2 gap-5">
+            <div>
+              <label id="lblHostName" class="block text-sm font-medium text-slate-300 mb-1.5">Examiner / Teacher Name *</label>
+              <input id="inpHostName" type="text" placeholder="e.g. Sarah Wilson"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label id="lblOrgName" class="block text-sm font-medium text-slate-300 mb-1.5">School / College / Institute Name *</label>
+              <input id="inpOrgName" type="text" placeholder="e.g. Greenfield High School"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label id="lblTitleName" class="block text-sm font-medium text-slate-300 mb-1.5">Exam Name / Subject *</label>
+              <input id="inpTitleName" type="text" placeholder="e.g. Computer Science Midterm"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label id="lblResultEmail" class="block text-sm font-medium text-slate-300 mb-1.5">Where Should the Result Be Sent? (Your Email) *</label>
+              <input id="inpResultEmail" type="email" placeholder="e.g. examiner@school.edu"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-300 mb-1.5">Duration (Minutes) *</label>
+              <input id="inpDuration" type="number" value="15" min="1" max="180"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button onclick="goToHostStep2()"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-3 rounded-xl transition flex items-center gap-2">
+              Next: Enter Paper / Questions <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: PAPER / QUESTIONS INPUT -->
+        <div id="hostStep2" class="hidden space-y-5">
+          <div>
+            <label id="lblPaperContent" class="block text-sm font-medium text-slate-300 mb-1.5">
+              Enter or Paste Your Complete Exam Paper Below *
+            </label>
+            <textarea id="inpPaperContent" rows="9"
+              placeholder="Q1. Explain operating system scheduling.&#10;Q2. Describe TCP vs UDP.&#10;Q3. Answer in detail..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl p-4 text-white focus:border-indigo-500 focus:outline-none font-mono text-sm"></textarea>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <button onclick="goToHostStep1()"
+              class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-5 py-3 rounded-xl transition">
+              <i class="fa-solid fa-arrow-left mr-1"></i> Back
+            </button>
+            <button onclick="generateSessionCode()"
+              class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-6 py-3 rounded-xl transition flex items-center gap-2 shadow-lg shadow-emerald-600/20">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Session Code
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 3: GENERATED CODE -->
+        <div id="hostStep3" class="hidden text-center py-6 space-y-6">
+          <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <div>
+            <h4 class="text-2xl font-bold text-white">Your Session Code Is Ready!</h4>
+            <p class="text-slate-400 text-sm mt-1">
+              Results will be sent to <strong id="displayResultTargetEmail" class="text-indigo-300"></strong>. Share the code below with candidates.
+            </p>
+          </div>
+
+          <div class="max-w-md mx-auto bg-slate-950 border-2 border-dashed border-indigo-500 rounded-2xl p-6">
+            <div class="text-xs text-slate-400 uppercase tracking-widest mb-1">Session Access Code</div>
+            <div id="generatedCodeDisplay" class="text-4xl font-black tracking-widest text-indigo-400 select-all">EX-8492</div>
+            <button onclick="copyGeneratedCode()"
+              class="mt-4 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+              <i class="fa-regular fa-copy mr-1"></i> Copy Code
+            </button>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <button onclick="goToHostStep1()"
+              class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold px-5 py-2.5 rounded-xl text-sm transition">
+              Create Another Session
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CANDIDATE 3-ANGLE CAMERA REGISTRATION -->
+    <section id="viewVerification" class="hidden max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <span id="verSessionBadge" class="text-xs font-bold px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300">CODE: EX-0000</span>
+          <h3 class="text-2xl font-bold text-white mt-2">3-Angle Face & Camera Calibration</h3>
+          <p class="text-sm text-slate-400">
+            Candidate: <strong id="verCandidateName" class="text-white"></strong> (<span id="verCandidateEmail" class="text-indigo-300"></span>) |
+            Organization: <span id="verOrgName" class="text-indigo-300"></span>
+          </p>
+        </div>
+        <button onclick="cancelCandidateSession()" class="text-xs text-rose-400 hover:underline">Cancel</button>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 items-center">
+        <div class="relative bg-black rounded-2xl overflow-hidden border-2 border-slate-700 aspect-video">
+          <video id="setupVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+          <div class="absolute bottom-3 left-3 bg-black/70 px-3 py-1 rounded-lg text-xs text-emerald-400 font-semibold">
+            <i class="fa-solid fa-circle text-[8px] mr-1 animate-ping"></i> Camera & Mic Active
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs uppercase tracking-wider text-indigo-400 font-bold" id="angleStepLabel">Angle 1 of 3: Front View</div>
+            <p class="text-sm text-slate-300" id="angleInstruction">Look straight into the camera and click "Capture Front View".</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div id="thumb0" class="aspect-square bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-center text-xs text-slate-500 overflow-hidden">Front</div>
+            <div id="thumb1" class="aspect-square bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-center text-xs text-slate-500 overflow-hidden">Right</div>
+            <div id="thumb2" class="aspect-square bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-center text-xs text-slate-500 overflow-hidden">Left</div>
+          </div>
+
+          <button id="btnCaptureAngle" onclick="captureAngleSnapshot()"
+            class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition">
+            <i class="fa-solid fa-camera mr-2"></i> Capture Front View
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: LIVE PROCTORED EXAM / INTERVIEW WORKSPACE -->
+    <section id="viewProctoredWorkspace" class="hidden space-y-5">
+      <!-- Top Status Bar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="liveModeTag" class="text-xs font-bold uppercase px-2.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">EXAM</span>
+            <h3 id="liveTitle" class="font-bold text-lg text-white">Computer Science Midterm</h3>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Candidate: <span id="liveCandName" class="text-slate-200 font-medium"></span> (<span id="liveCandEmail" class="text-indigo-300 font-medium"></span>) •
+            Result To: <span id="liveHostEmail" class="text-indigo-300 font-medium"></span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="requestExamFullscreen()"
+            class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-3.5 py-2.5 rounded-xl text-xs transition">
+            <i class="fa-solid fa-expand mr-1"></i> Fullscreen Lock
+          </button>
+
+          <div class="bg-slate-950 border border-slate-800 px-3.5 py-2 rounded-xl text-center">
+            <div class="text-[10px] uppercase text-slate-400">Warnings</div>
+            <div id="liveWarningCounter" class="text-lg font-extrabold text-emerald-400">0 / 5</div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 px-3.5 py-2 rounded-xl text-center">
+            <div class="text-[10px] uppercase text-slate-400">Time Left</div>
+            <div id="liveTimer" class="text-lg font-extrabold text-amber-400 font-mono">15:00</div>
+          </div>
+
+          <button onclick="endExamNow()"
+            class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition">
+            <i class="fa-solid fa-flag-checkered mr-1"></i> End Exam
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Workspace Grid -->
+      <div class="grid lg:grid-cols-3 gap-5">
+        <!-- Left 2 Cols: Question Paper & Answer Sheet -->
+        <div class="lg:col-span-2 space-y-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h4 id="livePaperHeading" class="font-bold text-indigo-400 text-sm uppercase tracking-wider">
+                <i class="fa-solid fa-file-lines mr-1.5"></i> Question Paper
+              </h4>
+              <span class="text-xs text-slate-500">Stay on this exam page</span>
+            </div>
+            <pre id="livePaperDisplay" class="whitespace-pre-wrap font-sans text-sm text-slate-200 bg-slate-950 border border-slate-800 rounded-xl p-4 max-h-60 overflow-y-auto"></pre>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-bold text-emerald-400 text-sm uppercase tracking-wider">
+                <i class="fa-solid fa-pen-to-square mr-1.5"></i> Candidate Answer Sheet
+              </h4>
+              <span class="text-xs text-slate-400">Looking away, leaving camera, voice, or switching tabs triggers warnings</span>
+            </div>
+            <textarea id="candidateAnswerBox" rows="12"
+              placeholder="Write your answers here..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl p-4 text-white text-sm focus:border-emerald-500 focus:outline-none select-text"></textarea>
+          </div>
+        </div>
+
+        <!-- Right Col: Live Camera & Proctoring Monitor -->
+        <div class="space-y-5">
+          <div id="proctorCameraCard" class="bg-slate-900 border-2 border-emerald-500/50 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400" id="proctorStatusBadge">
+                <i class="fa-solid fa-shield-check mr-1"></i> Exam Status: Safe & Focused
+              </span>
+              <span class="text-xs text-slate-400" id="audioLevelText">Mic: Quiet</span>
+            </div>
+
+            <div class="relative bg-black rounded-xl overflow-hidden aspect-video">
+              <video id="liveVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+              <canvas id="motionCanvas" width="160" height="120" class="hidden"></canvas>
+            </div>
+
+            <!-- Live Mic Volume Bar -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>Microphone Voice Level</span>
+                <span id="micNumericLevel">0%</span>
+              </div>
+              <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden">
+                <div id="micMeterBar" class="bg-emerald-500 h-full w-0 transition-all duration-150"></div>
+              </div>
+            </div>
+
+            <div class="text-xs text-slate-400 space-y-1 pt-1">
+              <div><i class="fa-solid fa-user-check text-indigo-400 w-4"></i> Camera Presence: <strong id="camPresenceStatus" class="text-white">Checking...</strong></div>
+              <div><i class="fa-solid fa-eye text-indigo-400 w-4"></i> Gaze / Head Focus: <strong id="gazeFocusStatus" class="text-white">Checking...</strong></div>
+              <div><i class="fa-solid fa-microphone text-indigo-400 w-4"></i> Voice Alert: <strong class="text-white">Smart Active (Ignores System Speech)</strong></div>
+              <div><i class="fa-solid fa-window-restore text-indigo-400 w-4"></i> Tab / Screen Lock: <strong class="text-white">Active</strong></div>
+            </div>
+          </div>
+
+          <!-- Violation Log Feed -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Proctoring Violation Log</h4>
+            <div id="violationLogList" class="space-y-2 max-h-56 overflow-y-auto text-xs">
+              <div class="text-slate-500">Session started. No violations detected.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: FINAL REPORT / DISQUALIFICATION SCREEN -->
+    <section id="viewResult" class="hidden max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-5">
+      <div id="resultIcon" class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h3 id="resultHeading" class="text-2xl font-extrabold text-white">Session Completed & Submitted!</h3>
+      <p id="resultSubtext" class="text-sm text-slate-400">
+        Your attempt is now locked and cannot be reopened.
+      </p>
+
+      <div id="emailDeliveryBanner" class="text-xs font-semibold px-4 py-3 rounded-xl bg-amber-950/60 border border-amber-700/60 text-amber-200">
+        Sending result email automatically...
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-left text-sm space-y-2">
+        <div><span class="text-slate-400">Candidate Name:</span> <strong id="resCandName" class="text-white"></strong></div>
+        <div><span class="text-slate-400">Candidate Email (Sender):</span> <strong id="resCandEmail" class="text-indigo-300"></strong></div>
+        <div><span class="text-slate-400">Result Recipient Email:</span> <strong id="resHostEmail" class="text-indigo-300"></strong></div>
+        <div><span class="text-slate-400">Session Code:</span> <strong id="resCode" class="text-indigo-400"></strong></div>
+        <div><span class="text-slate-400">Warnings:</span> <strong id="resWarnings" class="text-amber-400"></strong></div>
+        <div><span class="text-slate-400">Final Status:</span> <strong id="resFinalStatus" class="text-emerald-400"></strong></div>
+        <div class="pt-2">
+          <span class="text-slate-400 block mb-1">Submitted Answers:</span>
+          <pre id="resAnswersPreview" class="whitespace-pre-wrap font-sans text-xs bg-slate-900 border border-slate-800 rounded-lg p-3 max-h-40 overflow-y-auto text-slate-200"></pre>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3">
+        <button onclick="copyFullReportText()"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-3 rounded-xl text-sm transition inline-flex items-center gap-2">
+          <i class="fa-regular fa-copy"></i> Copy Result Report
+        </button>
+        <button onclick="goHome()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-3 rounded-xl text-sm transition">
+          Back to Home
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // STATE MANAGEMENT
+    // ==========================================
+    let currentMode = 'exam';
+    let activeSession = null;
+    let candidateName = '';
+    let candidateEmail = '';
+    let capturedPhotos = [];
+    let currentAngleIdx = 0;
+    const angleLabels = ['Front View', 'Right Ear View', 'Left Ear View'];
+    let latestReportPlainText = '';
+
+    // Proctoring Runtime State
+    let mediaStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let proctorInterval = null;
+    let timerInterval = null;
+    let timeRemainingSec = 0;
+    let warningCount = 0;
+    const maxWarnings = 5;
+    let isSessionRunning = false;
+    let lastWarningTimestamp = 0;
+    let prevFrameData = null;
+    let baselineCenterX = null;
+    let missingCandidateStreak = 0;
+    let lookAwayStreak = 0;
+    let loudVoiceStreak = 0;
+
+    // Self-Speech Guard (Prevents system's own voice/beep from triggering mic warning)
+    let isSpeakingNow = false;
+    let speechCooldownUntil = 0;
+
+    // ==========================================
+    // NAVIGATION & UI HELPERS
+    // ==========================================
+    function showView(viewId) {
+      ['viewHome', 'viewModeHub', 'viewVerification', 'viewProctoredWorkspace', 'viewResult'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
+    }
+
+    function goHome() {
+      stopProctoringEngine();
+      exitFullscreenSafe();
+      document.getElementById('mainHeader').classList.remove('hidden');
+      renderSavedSessions();
+      showView('viewHome');
+    }
+
+    function selectMode(mode) {
+      currentMode = mode;
+      const isExam = mode === 'exam';
+
+      document.getElementById('hubBadge').textContent = isExam ? 'EXAM PORTAL' : 'INTERVIEW PORTAL';
+      document.getElementById('hubBadge').className = isExam
+        ? 'text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300'
+        : 'text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300';
+
+      document.getElementById('wizardTitle').textContent = isExam ? 'Create a New Exam' : 'Create a New Interview';
+      document.getElementById('lblHostName').textContent = isExam ? 'Examiner / Teacher Name *' : 'Interviewer / Recruiter Name *';
+      document.getElementById('lblOrgName').textContent = isExam ? 'School / College / Institute Name *' : 'Company / Organization Name *';
+      document.getElementById('lblTitleName').textContent = isExam ? 'Exam Name / Subject *' : 'Interview Role / Position *';
+      document.getElementById('lblResultEmail').textContent = isExam
+        ? 'Where Should the Exam Result Be Sent? (Examiner Email) *'
+        : 'Where Should the Interview Result Be Sent? (Interviewer Email) *';
+      document.getElementById('lblPaperContent').textContent = isExam
+        ? 'Enter or Paste Your Complete Exam Paper Below *'
+        : 'Enter or Paste Your Interview Questions / Task Below *';
+
+      goToHostStep1();
+      showView('viewModeHub');
+    }
+
+    function goToHostStep1() {
+      document.getElementById('hostStep1').classList.remove('hidden');
+      document.getElementById('hostStep2').classList.add('hidden');
+      document.getElementById('hostStep3').classList.add('hidden');
+      updateStepPills(1);
+    }
+
+    function goToHostStep2() {
+      const host = document.getElementById('inpHostName').value.trim();
+      const org = document.getElementById('inpOrgName').value.trim();
+      const title = document.getElementById('inpTitleName').value.trim();
+      const resultEmail = document.getElementById('inpResultEmail').value.trim();
+
+      if (!host || !org || !title || !resultEmail) {
+        alert('Please fill in your name, organization/institute name, exam/interview title, and the result email address.');
+        return;
+      }
+      document.getElementById('hostStep1').classList.add('hidden');
+      document.getElementById('hostStep2').classList.remove('hidden');
+      document.getElementById('hostStep3').classList.add('hidden');
+      updateStepPills(2);
+    }
+
+    function updateStepPills(step) {
+      [1, 2, 3].forEach(n => {
+        const el = document.getElementById('stepPill' + n);
+        if (n === step) {
+          el.className = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white';
+        } else if (n < step) {
+          el.className = 'px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-400';
+        } else {
+          el.className = 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400';
+        }
+      });
+    }
+
+    // ==========================================
+    // HOST: GENERATE SESSION CODE
+    // ==========================================
+    function generateSessionCode() {
+      const paper = document.getElementById('inpPaperContent').value.trim();
+      if (!paper) {
+        alert('Please enter the exam paper or interview questions before generating the session code.');
+        return;
+      }
+
+      const prefix = currentMode === 'exam' ? 'EX' : 'IN';
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      const code = `${prefix}-${randomNum}`;
+      const resultEmail = document.getElementById('inpResultEmail').value.trim();
+
+      const sessionObj = {
+        code,
+        mode: currentMode,
+        hostName: document.getElementById('inpHostName').value.trim(),
+        orgName: document.getElementById('inpOrgName').value.trim(),
+        title: document.getElementById('inpTitleName').value.trim(),
+        resultEmail,
+        duration: parseInt(document.getElementById('inpDuration').value, 10) || 15,
+        paperContent: paper,
+        createdAt: new Date().toLocaleString()
+      };
+
+      const allSessions = JSON.parse(localStorage.getItem('proctor_sessions') || '{}');
+      allSessions[code] = sessionObj;
+      localStorage.setItem('proctor_sessions', JSON.stringify(allSessions));
+
+      activeSession = sessionObj;
+      document.getElementById('displayResultTargetEmail').textContent = resultEmail;
+      document.getElementById('generatedCodeDisplay').textContent = code;
+
+      document.getElementById('hostStep1').classList.add('hidden');
+      document.getElementById('hostStep2').classList.add('hidden');
+      document.getElementById('hostStep3').classList.remove('hidden');
+      updateStepPills(3);
+    }
+
+    function copyGeneratedCode() {
+      const code = document.getElementById('generatedCodeDisplay').textContent;
+      navigator.clipboard.writeText(code);
+      alert('Session Code copied: ' + code);
+    }
+
+    // ==========================================
+    // ONE-TIME ATTEMPT LOCK HELPERS
+    // ==========================================
+    function getAttemptKey(code, name, email) {
+      return `${code.toUpperCase()}::${name.trim().toLowerCase()}::${email.trim().toLowerCase()}`;
+    }
+
+    function hasAlreadyAttempted(code, name, email) {
+      const completedAttempts = JSON.parse(localStorage.getItem('proctor_completed_attempts') || '{}');
+      return Boolean(completedAttempts[getAttemptKey(code, name, email)]);
+    }
+
+    function markAttemptCompleted(code, name, email, statusLabel) {
+      const completedAttempts = JSON.parse(localStorage.getItem('proctor_completed_attempts') || '{}');
+      completedAttempts[getAttemptKey(code, name, email)] = {
+        code: code.toUpperCase(),
+        candidateName: name.trim(),
+        candidateEmail: email.trim(),
+        status: statusLabel,
+        finishedAt: new Date().toLocaleString()
+      };
+      localStorage.setItem('proctor_completed_attempts', JSON.stringify(completedAttempts));
+    }
+
+    // ==========================================
+    // CANDIDATE: JOIN WITH NAME, EMAIL & CODE
+    // ==========================================
+    function quickJoinFromTop() {
+      const code = document.getElementById('topJoinCode').value.trim().toUpperCase();
+      if (!code) {
+        alert('Please enter a Session Code first.');
+        return;
+      }
+      const name = prompt('Enter your full name:');
+      if (!name || !name.trim()) return;
+      const email = prompt('Enter your email address (recorded as the result sender):');
+      if (!email || !email.trim()) return;
+      startCandidateFlow(code, name.trim(), email.trim());
+    }
+
+    function joinSessionFromHub() {
+      const name = document.getElementById('hubCandidateName').value.trim();
+      const email = document.getElementById('hubCandidateEmail').value.trim();
+      const code = document.getElementById('hubJoinCode').value.trim().toUpperCase();
+      if (!name || !email || !code) {
+        alert('Please enter your full name, email address, and session code.');
+        return;
+      }
+      startCandidateFlow(code, name, email);
+    }
+
+    async function startCandidateFlow(code, name, email) {
+      const allSessions = JSON.parse(localStorage.getItem('proctor_sessions') || '{}');
+      const session = allSessions[code];
+
+      if (!session) {
+        alert('Invalid Session Code. Please check the code or generate a session first.');
+        return;
+      }
+
+      if (hasAlreadyAttempted(code, name, email)) {
+        alert('Access Denied: You have already completed or ended this exam/interview session. You cannot reopen a previous attempt.');
+        return;
+      }
+
+      activeSession = session;
+      candidateName = name;
+      candidateEmail = email;
+      capturedPhotos = [];
+      currentAngleIdx = 0;
+
+      document.getElementById('verSessionBadge').textContent = `CODE: ${session.code} (${session.mode.toUpperCase()})`;
+      document.getElementById('verCandidateName').textContent = candidateName;
+      document.getElementById('verCandidateEmail').textContent = candidateEmail;
+      document.getElementById('verOrgName').textContent = session.orgName;
+
+      ['Front', 'Right', 'Left'].forEach((label, idx) => {
+        document.getElementById('thumb' + idx).innerHTML = label;
+      });
+      updateAngleUI();
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        document.getElementById('setupVideo').srcObject = mediaStream;
+        showView('viewVerification');
+      } catch (err) {
+        alert('Camera and microphone permissions are required for this proctored session. Error: ' + err.message);
+      }
+    }
+
+    function updateAngleUI() {
+      const instructions = [
+        'Look straight into the camera and click "Capture Front View".',
+        'Turn your head slightly to the RIGHT and click "Capture Right Ear View".',
+        'Turn your head slightly to the LEFT and click "Capture Left Ear View".'
+      ];
+      document.getElementById('angleStepLabel').textContent = `Angle ${currentAngleIdx + 1} of 3: ${angleLabels[currentAngleIdx]}`;
+      document.getElementById('angleInstruction').textContent = instructions[currentAngleIdx];
+      document.getElementById('btnCaptureAngle').innerHTML = `<i class="fa-solid fa-camera mr-2"></i> Capture ${angleLabels[currentAngleIdx]}`;
+    }
+
+    function captureAngleSnapshot() {
+      const video = document.getElementById('setupVideo');
+      const canvas = document.createElement('canvas');
+      canvas.width = 200;
+      canvas.height = 150;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+      capturedPhotos.push(dataUrl);
+      document.getElementById('thumb' + currentAngleIdx).innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+
+      currentAngleIdx++;
+      if (currentAngleIdx < 3) {
+        updateAngleUI();
+      } else {
+        launchLiveWorkspace();
+      }
+    }
+
+    function cancelCandidateSession() {
+      stopProctoringEngine();
+      goHome();
+    }
+
+    // ==========================================
+    // LIVE PROCTORING ENGINE
+    // ==========================================
+    function launchLiveWorkspace() {
+      showView('viewProctoredWorkspace');
+      document.getElementById('mainHeader').classList.add('hidden');
+      requestExamFullscreen();
+
+      const isExam = activeSession.mode === 'exam';
+      document.getElementById('liveModeTag').textContent = isExam ? 'EXAM SESSION' : 'INTERVIEW SESSION';
+      document.getElementById('liveTitle').textContent = activeSession.title;
+      document.getElementById('liveCandName').textContent = candidateName;
+      document.getElementById('liveCandEmail').textContent = candidateEmail;
+      document.getElementById('liveHostEmail').textContent = activeSession.resultEmail;
+      document.getElementById('livePaperHeading').innerHTML = isExam
+        ? '<i class="fa-solid fa-file-lines mr-1.5"></i> Question Paper'
+        : '<i class="fa-solid fa-comments mr-1.5"></i> Interview Questions / Prompt';
+      document.getElementById('livePaperDisplay').textContent = activeSession.paperContent;
+      document.getElementById('candidateAnswerBox').value = '';
+      document.getElementById('violationLogList').innerHTML = '<div class="text-slate-500">Session started. Monitoring active...</div>';
+
+      warningCount = 0;
+      prevFrameData = null;
+      baselineCenterX = null;
+      missingCandidateStreak = 0;
+      lookAwayStreak = 0;
+      loudVoiceStreak = 0;
+      isSpeakingNow = false;
+      speechCooldownUntil = Date.now() + 6000;
+      updateWarningUI();
+      isSessionRunning = true;
+      timeRemainingSec = activeSession.duration * 60;
+
+      document.getElementById('liveVideo').srcObject = mediaStream;
+
+      const startSpeech = isExam
+        ? `Your exam has started, ${candidateName}. Please stay in front of the camera, do not look away or switch tabs, and remain focused on your exam.`
+        : `Your interview has started, ${candidateName}. Please stay in front of the camera, do not look away or switch tabs, and answer clearly.`;
+      speakText(startSpeech);
+      showBanner('SESSION STARTED', `${isExam ? 'Exam' : 'Interview'} is now live. Stay focused in front of the camera!`, 'bg-emerald-600', 3500);
+
+      setupAudioMonitor();
+
+      timerInterval = setInterval(() => {
+        if (!isSessionRunning) return;
+        timeRemainingSec--;
+        const mins = Math.floor(Math.max(0, timeRemainingSec) / 60);
+        const secs = Math.max(0, timeRemainingSec) % 60;
+        document.getElementById('liveTimer').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        if (timeRemainingSec === 10) {
+          speakText('Attention! Ten seconds remaining. Your session is about to end.');
+          showBanner('10 SECONDS REMAINING', 'Session is about to end!', 'bg-amber-600', 3000);
+        }
+        if (timeRemainingSec <= 0) {
+          finishAndSubmitSession(false, 'Time Over');
+        }
+      }, 1000);
+
+      proctorInterval = setInterval(runProctoringCheck, 750);
+    }
+
+    function requestExamFullscreen() {
+      const elem = document.documentElement;
+      if (!document.fullscreenElement && elem.requestFullscreen) {
+        elem.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function exitFullscreenSafe() {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function setupAudioMonitor() {
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        const source = audioCtx.createMediaStreamSource(mediaStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.4;
+        source.connect(analyser);
+      } catch (e) {
+        console.warn('AudioContext error:', e);
+      }
+    }
+
+    function runProctoringCheck() {
+      if (!isSessionRunning) return;
+
+      // 1. VOICE / NOISE DETECTION (Ignores system's own speech/beep)
+      if (analyser) {
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        const timeData = new Uint8Array(analyser.fftSize);
+        analyser.getByteTimeDomainData(timeData);
+
+        let sumSq = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          const norm = (timeData[i] - 128) / 128;
+          sumSq += norm * norm;
+        }
+        const rms = Math.sqrt(sumSq / timeData.length);
+        const pct = Math.min(100, Math.round(rms * 320));
+
+        const systemTalking =
+          isSpeakingNow ||
+          ('speechSynthesis' in window && window.speechSynthesis.speaking) ||
+          Date.now() < speechCooldownUntil;
+
+        if (systemTalking) {
+          loudVoiceStreak = 0;
+          document.getElementById('micMeterBar').style.width = '0%';
+          document.getElementById('micNumericLevel').textContent = '0%';
+          document.getElementById('audioLevelText').textContent = 'Mic: Paused (System Audio)';
+          document.getElementById('audioLevelText').className = 'text-xs text-indigo-400';
+        } else {
+          document.getElementById('micMeterBar').style.width = pct + '%';
+          document.getElementById('micNumericLevel').textContent = pct + '%';
+
+          if (pct > 28) {
+            loudVoiceStreak++;
+            document.getElementById('audioLevelText').textContent = 'Mic: Voice Detected!';
+            document.getElementById('audioLevelText').className = 'text-xs text-rose-400 font-bold';
+            if (loudVoiceStreak >= 2) {
+              loudVoiceStreak = 0;
+              triggerViolation('Voice or sound detected during the session!', 'VOICE DETECTED');
+              return;
+            }
+          } else {
+            loudVoiceStreak = 0;
+            document.getElementById('audioLevelText').textContent = 'Mic: Quiet';
+            document.getElementById('audioLevelText').className = 'text-xs text-slate-400';
+          }
+        }
+      }
+
+      // 2. CAMERA PRESENCE & LOOKING AWAY / HEAD MOVEMENT DETECTION
+      const video = document.getElementById('liveVideo');
+      const canvas = document.getElementById('motionCanvas');
+      if (video.readyState === 4) {
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+        let centerLumSum = 0;
+        let centerCount = 0;
+        let leftZoneLum = 0;
+        let leftCount = 0;
+        let rightZoneLum = 0;
+        let rightCount = 0;
+
+        for (let y = 20; y < 98; y += 2) {
+          for (let x = 16; x < 144; x += 2) {
+            const idx = (y * canvas.width + x) * 4;
+            const lum = (frame[idx] + frame[idx + 1] + frame[idx + 2]) / 3;
+            if (x >= 52 && x <= 108) {
+              centerLumSum += lum;
+              centerCount++;
+            } else if (x < 52) {
+              leftZoneLum += lum;
+              leftCount++;
+            } else if (x > 108) {
+              rightZoneLum += lum;
+              rightCount++;
+            }
+          }
+        }
+
+        const avgCenterLum = centerLumSum / Math.max(1, centerCount);
+        const avgLeftLum = leftZoneLum / Math.max(1, leftCount);
+        const avgRightLum = rightZoneLum / Math.max(1, rightCount);
+        const sideDiff = Math.abs(avgLeftLum - avgRightLum);
+
+        let motionDiff = 0;
+        let sideMotionDiff = 0;
+        let totalMotionSamples = 0;
+        let sideMotionSamples = 0;
+
+        if (prevFrameData) {
+          for (let y = 20; y < 98; y += 3) {
+            for (let x = 16; x < 144; x += 3) {
+              const idx = (y * canvas.width + x) * 4;
+              const curLum = (frame[idx] + frame[idx + 1] + frame[idx + 2]) / 3;
+              const prevLum = (prevFrameData[idx] + prevFrameData[idx + 1] + prevFrameData[idx + 2]) / 3;
+              const diff = Math.abs(curLum - prevLum);
+              motionDiff += diff;
+              totalMotionSamples++;
+
+              if (x < 52 || x > 108) {
+                sideMotionDiff += diff;
+                sideMotionSamples++;
+              }
+            }
+          }
+        }
+        prevFrameData = new Uint8ClampedArray(frame);
+
+        const avgMotion = totalMotionSamples > 0 ? motionDiff / totalMotionSamples : 0;
+        const avgSideMotion = sideMotionSamples > 0 ? sideMotionDiff / sideMotionSamples : 0;
+
+        if (baselineCenterX === null && avgCenterLum > 25) {
+          baselineCenterX = avgCenterLum;
+        }
+
+        const isCandidateMissing =
+          avgCenterLum < 24 ||
+          (baselineCenterX !== null && Math.abs(avgCenterLum - baselineCenterX) > 36 && avgCenterLum < 45);
+
+        const isLookingAway =
+          !isCandidateMissing &&
+          (sideDiff > 24 || (avgMotion > 11 && avgSideMotion > 13));
+
+        if (isCandidateMissing) {
+          missingCandidateStreak++;
+          lookAwayStreak = 0;
+          document.getElementById('camPresenceStatus').textContent = 'Candidate Not in Frame!';
+          document.getElementById('camPresenceStatus').className = 'text-rose-400 font-bold';
+          document.getElementById('gazeFocusStatus').textContent = 'Out of Camera';
+          document.getElementById('gazeFocusStatus').className = 'text-rose-400 font-bold';
+
+          if (missingCandidateStreak >= 2) {
+            missingCandidateStreak = 0;
+            triggerViolation('Candidate is not visible in the camera frame!', 'CANDIDATE MISSING FROM CAMERA');
+            return;
+          }
+        } else if (isLookingAway) {
+          lookAwayStreak++;
+          missingCandidateStreak = 0;
+          document.getElementById('camPresenceStatus').textContent = 'Present';
+          document.getElementById('camPresenceStatus').className = 'text-emerald-400 font-bold';
+          document.getElementById('gazeFocusStatus').textContent = 'Looking Away!';
+          document.getElementById('gazeFocusStatus').className = 'text-amber-400 font-bold';
+
+          if (lookAwayStreak >= 2) {
+            lookAwayStreak = 0;
+            triggerViolation('Candidate looked away or moved head off-screen!', 'LOOKING AWAY DETECTED');
+            return;
+          }
+        } else {
+          missingCandidateStreak = 0;
+          lookAwayStreak = 0;
+          if (baselineCenterX !== null && avgCenterLum > 25) {
+            baselineCenterX = baselineCenterX * 0.85 + avgCenterLum * 0.15;
+          }
+          document.getElementById('camPresenceStatus').textContent = 'Present';
+          document.getElementById('camPresenceStatus').className = 'text-emerald-400 font-bold';
+          document.getElementById('gazeFocusStatus').textContent = 'Focused';
+          document.getElementById('gazeFocusStatus').className = 'text-emerald-400 font-bold';
+        }
+      }
+    }
+
+    // Tab Switch, Window Blur & Fullscreen Exit Lock
+    document.addEventListener('visibilitychange', () => {
+      if (isSessionRunning && document.hidden) {
+        triggerViolation('You switched tabs or left the session page!', 'TAB SWITCH DETECTED');
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (isSessionRunning) {
+        triggerViolation('Window focus lost! Stay on the exam/interview page.', 'WINDOW SWITCH DETECTED');
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (isSessionRunning && !document.fullscreenElement) {
+        triggerViolation('You exited Fullscreen mode!', 'FULLSCREEN EXITED');
+      }
+    });
+
+    function triggerViolation(reason, shortAlert) {
+      if (!isSessionRunning) return;
+      const now = Date.now();
+      if (now - lastWarningTimestamp < 4000) return;
+      lastWarningTimestamp = now;
+
+      // Pause mic check while beep & speech play
+      speechCooldownUntil = Date.now() + 5000;
+
+      warningCount++;
+      updateWarningUI();
+      playBeep();
+
+      const logList = document.getElementById('violationLogList');
+      const timeStr = new Date().toLocaleTimeString();
+      const item = document.createElement('div');
+      item.className = 'p-2 rounded bg-rose-950/60 border border-rose-800/60 text-rose-200';
+      item.innerHTML = `<strong>[${timeStr}] Warning ${warningCount}/${maxWarnings}:</strong> ${reason}`;
+      logList.prepend(item);
+
+      if (warningCount > maxWarnings) {
+        speakText('You are disqualified due to multiple violations. Your session has ended.');
+        showBanner('DISQUALIFIED!', 'Maximum violations exceeded. Session ended.', 'bg-red-800', 4500);
+        finishAndSubmitSession(true, 'Disqualified (Max Violations)');
+      } else {
+        speakText(`Warning ${warningCount}. ${reason}`);
+        showBanner(`WARNING ${warningCount} OF ${maxWarnings}`, shortAlert, 'bg-red-600', 3200);
+      }
+    }
+
+    function updateWarningUI() {
+      const el = document.getElementById('liveWarningCounter');
+      el.textContent = `${warningCount} / ${maxWarnings}`;
+      el.className = warningCount === 0
+        ? 'text-lg font-extrabold text-emerald-400'
+        : 'text-lg font-extrabold text-rose-400';
+
+      const card = document.getElementById('proctorCameraCard');
+      const badge = document.getElementById('proctorStatusBadge');
+      if (warningCount > 0) {
+        card.classList.replace('border-emerald-500/50', 'border-rose-500');
+        badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> ${warningCount} Warning(s) Recorded`;
+        badge.className = 'text-xs font-bold uppercase tracking-wider text-rose-400';
+      }
+    }
+
+    function endExamNow() {
+      if (confirm('Are you sure you want to end the exam/interview and submit your work now?')) {
+        finishAndSubmitSession(false, 'Ended by Candidate');
+      }
+    }
+
+    function finishAndSubmitSession(isDisqualified, statusLabel = 'Completed') {
+      const answersText = document.getElementById('candidateAnswerBox').value.trim() || '(No answers submitted)';
+      stopProctoringEngine();
+      exitFullscreenSafe();
+      document.getElementById('mainHeader').classList.remove('hidden');
+
+      markAttemptCompleted(activeSession.code, candidateName, candidateEmail, statusLabel);
+
+      document.getElementById('resCandName').textContent = candidateName;
+      document.getElementById('resCandEmail').textContent = candidateEmail;
+      document.getElementById('resHostEmail').textContent = activeSession.resultEmail;
+      document.getElementById('resCode').textContent = activeSession.code;
+      document.getElementById('resWarnings').textContent = `${warningCount} / ${maxWarnings}`;
+      document.getElementById('resFinalStatus').textContent = statusLabel;
+      document.getElementById('resAnswersPreview').textContent = answersText;
+
+      if (isDisqualified) {
+        document.getElementById('resultIcon').className = 'w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-3xl mx-auto';
+        document.getElementById('resultIcon').innerHTML = '<i class="fa-solid fa-ban"></i>';
+        document.getElementById('resultHeading').textContent = 'Session Disqualified!';
+        document.getElementById('resultSubtext').textContent = 'This attempt is now locked and cannot be reopened.';
+        document.getElementById('resFinalStatus').className = 'text-rose-400';
+      } else {
+        document.getElementById('resultIcon').className = 'w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto';
+        document.getElementById('resultIcon').innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+        document.getElementById('resultHeading').textContent = 'Session Ended & Submitted!';
+        document.getElementById('resultSubtext').textContent = 'This attempt is now locked and cannot be reopened.';
+        document.getElementById('resFinalStatus').className = 'text-emerald-400';
+      }
+
+      latestReportPlainText =
+        `Result Report - ${activeSession.title} (${activeSession.code})\n` +
+        `Sent By Candidate Email: ${candidateEmail}\n` +
+        `Sent To Organizer Email: ${activeSession.resultEmail}\n` +
+        `Mode: ${activeSession.mode.toUpperCase()}\n` +
+        `Organization: ${activeSession.orgName}\n` +
+        `Candidate Name: ${candidateName}\n` +
+        `Status: ${statusLabel}\n` +
+        `Warnings: ${warningCount} / ${maxWarnings}\n\n` +
+        `Answers:\n${answersText}`;
+
+      sendResultAutomatically({
+        to_email: activeSession.resultEmail,
+        candidate_email: candidateEmail,
+        sender_summary: `${candidateName} (${candidateEmail}) sent result to ${activeSession.resultEmail}`,
+        mode: activeSession.mode.toUpperCase(),
+        session_title: activeSession.title,
+        organization: activeSession.orgName,
+        session_code: activeSession.code,
+        candidate_name: candidateName,
+        status: statusLabel,
+        warnings: `${warningCount} / ${maxWarnings}`,
+        answers: answersText,
+        full_report: latestReportPlainText
+      });
+
+      showView('viewResult');
+    }
+
+    async function sendResultAutomatically(payload) {
+      const statusBox = document.getElementById('emailDeliveryBanner');
+      statusBox.className = 'text-xs font-semibold px-4 py-3 rounded-xl bg-amber-950/60 border border-amber-700/60 text-amber-200';
+      statusBox.textContent = `Sending result automatically to ${payload.to_email}...`;
+
+      const emailJsReady =
+        typeof emailjs !== "undefined" &&
+        !EMAILJS_PUBLIC_KEY.startsWith("YOUR_") &&
+        !EMAILJS_SERVICE_ID.startsWith("YOUR_") &&
+        !EMAILJS_TEMPLATE_ID.startsWith("YOUR_");
+
+      const web3FormsReady =
+        typeof WEB3FORMS_ACCESS_KEY === "string" &&
+        !WEB3FORMS_ACCESS_KEY.startsWith("YOUR_") &&
+        WEB3FORMS_ACCESS_KEY.trim().length > 10;
+
+      // 1. Try EmailJS if configured
+      if (emailJsReady) {
+        try {
+          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, payload);
+          statusBox.className = 'text-xs font-semibold px-4 py-3 rounded-xl bg-emerald-950/60 border border-emerald-700/60 text-emerald-200';
+          statusBox.textContent = `Result successfully sent to ${payload.to_email}!`;
+          return;
+        } catch (err) {
+          console.warn("EmailJS delivery failed:", err);
+        }
+      }
+
+      // 2. Try Web3Forms if configured
+      if (web3FormsReady) {
+        try {
+          const res = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              access_key: WEB3FORMS_ACCESS_KEY,
+              subject: `Result Report - ${payload.session_title} (${payload.session_code})`,
+              from_name: `${payload.candidate_name} (${payload.candidate_email})`,
+              replyto: payload.candidate_email,
+              recipient_email: payload.to_email,
+              message: payload.full_report
+            })
+          });
+          const data = await res.json();
+          if (data.success) {
+            statusBox.className = 'text-xs font-semibold px-4 py-3 rounded-xl bg-emerald-950/60 border border-emerald-700/60 text-emerald-200';
+            statusBox.textContent = `Result successfully sent to ${payload.to_email}!`;
+            return;
+          }
+        } catch (err) {
+          console.warn("Web3Forms delivery failed:", err);
+        }
+      }
+
+      // 3. Automatic Direct Email via FormSubmit (Fallback)
+      try {
+        const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(payload.to_email)}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            _subject: `ProctorGuard Result: ${payload.session_title} (${payload.session_code}) - ${payload.candidate_name}`,
+            _replyto: payload.candidate_email,
+            _template: "table",
+            _captcha: "false",
+            Candidate_Name: payload.candidate_name,
+            Candidate_Email: payload.candidate_email,
+            Session_Code: payload.session_code,
+            Mode: payload.mode,
+            Organization: payload.organization,
+            Status: payload.status,
+            Warnings: payload.warnings,
+            Answers: payload.answers
+          })
+        });
+        const data = await res.json();
+        if (data.success === "true" || data.success === true) {
+          statusBox.className = 'text-xs font-semibold px-4 py-3 rounded-xl bg-emerald-950/60 border border-emerald-700/60 text-emerald-200';
+          statusBox.textContent = `Result sent automatically to ${payload.to_email}!`;
+          return;
+        }
+      } catch (err) {
+        console.warn("FormSubmit error:", err);
+      }
+
+      statusBox.className = 'text-xs font-semibold px-4 py-3 rounded-xl bg-rose-950/60 border border-rose-700/60 text-rose-200';
+      statusBox.textContent = `Could not auto-send email due to network/browser block. Click "Copy Result Report" below and send to ${payload.to_email}.`;
+    }
+
+    function copyFullReportText() {
+      if (!latestReportPlainText) return;
+      navigator.clipboard.writeText(latestReportPlainText);
+      const targetEmail = activeSession?.resultEmail || 'the email';
+      alert(`Result copied! Paste and send it to ${targetEmail}.`);
+    }
+
+    function stopProctoringEngine() {
+      isSessionRunning = false;
+      isSpeakingNow = false;
+      clearInterval(proctorInterval);
+      clearInterval(timerInterval);
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+    }
+
+    // ==========================================
+    // AUDIO, SPEECH & OVERLAY UTILITIES
+    // ==========================================
+    function showBanner(title, subtitle, bgClass, durationMs) {
+      const banner = document.getElementById('overlayBanner');
+      banner.className = `fixed top-0 left-0 right-0 z-50 ${bgClass} text-white text-center py-5 px-4 shadow-2xl border-b-4 border-white/30`;
+      document.getElementById('overlayTitle').textContent = title;
+      document.getElementById('overlaySubtitle').textContent = subtitle;
+      banner.classList.remove('hidden');
+      setTimeout(() => banner.classList.add('hidden'), durationMs);
+    }
+
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        isSpeakingNow = true;
+        speechCooldownUntil = Date.now() + 6000;
+
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 0.95;
+
+        utter.onstart = () => {
+          isSpeakingNow = true;
+        };
+        utter.onend = () => {
+          isSpeakingNow = false;
+          speechCooldownUntil = Date.now() + 1800;
+        };
+        utter.onerror = () => {
+          isSpeakingNow = false;
+          speechCooldownUntil = Date.now() + 1500;
+        };
+
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function playBeep() {
+      try {
+        speechCooldownUntil = Date.now() + 1500;
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // RENDER SAVED CODES ON HOME SCREEN
+    // ==========================================
+    function renderSavedSessions() {
+      const allSessions = JSON.parse(localStorage.getItem('proctor_sessions') || '{}');
+      const keys = Object.keys(allSessions);
+      const box = document.getElementById('savedSessionsBox');
+      const list = document.getElementById('savedSessionsList');
+
+      if (keys.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      list.innerHTML = keys.map(code => {
+        const s = allSessions[code];
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-indigo-400 text-sm">${s.code}</span>
+                <span class="text-[10px] uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300">${s.mode}</span>
+              </div>
+              <div class="text-xs text-slate-300 font-medium mt-1">${s.title} (${s.orgName})</div>
+            </div>
+            <button onclick="document.getElementById('topJoinCode').value='${s.code}'; quickJoinFromTop();"
+              class="bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+              Join
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearAllSessions() {
+      localStorage.removeItem('proctor_sessions');
+      localStorage.removeItem('proctor_completed_attempts');
+      renderSavedSessions();
+    }
+
+    renderSavedSessions();
+  </script>
+</body>
+</html>
